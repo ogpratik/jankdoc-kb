@@ -1,0 +1,34 @@
+# JSON Decoding Blocking the UI Thread
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: json-decode-ui-thread
+category: mainThreadJank
+channel: stable
+severity: high
+title: JSON Decoding Blocking the UI Thread
+description: |-
+  json.decode() is a synchronous, CPU-bound operation that parses the entire JSON string in one go. For API responses larger than ~50 KB, this takes more than the 16ms frame budget and causes a visible stutter.
+  
+  Diagnosis signals: jsonDecode, json.decode, or convert.json in the UI CPU stack; uiMs > 8ms and UI dominant; no Isolate usage visible in the stack.
+  
+  Fix: Move JSON decoding off the main isolate using `compute(jsonDecode, jsonString)` or `Isolate.run()`.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types: []
+  stack_patterns:
+    - jsonDecode
+    - json.decode
+    - convert.json
+  embed_chunks:
+    - JSON decoding blocking the UI thread for large payloads. Use compute(jsonDecode, ...) or Isolate.run() to decode off the main isolate.
+sources:
+  - https://docs.flutter.dev/cookbook/networking/background-parsing
+  - https://api.flutter.dev/flutter/foundation/compute.html
+fix_guidance: Use compute(jsonDecode, jsonString) or Isolate.run() to decode large JSON payloads off the main isolate.
+expected_improvement:
+  min_reduction_percent: 40.0
+  max_reduction_percent: 100.0
+  description: Eliminates the decode stutter; 8–20ms improvement for 50–500KB payloads.
+deprecated: false

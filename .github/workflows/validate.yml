@@ -1,0 +1,90 @@
+# PR gate for jankdoc-kb.
+#
+# Triggers on every PR that touches entries/ or tool/.
+# Blocks merge (required status check) on:
+#   - stable channel entries: 100% structural pass required
+#   - candidate channel entries: ≥95% pass required
+#   - experimental entries: ≥80% pass required (advisory run, still fails job)
+#
+# The gate that fires depends on which channel directories were modified.
+# If only stable entries changed → stable gate.
+# If any candidate entries changed → candidate gate (superset).
+# If any experimental entries changed → experimental gate (superset).
+#
+# Does NOT require Ollama. The validation is purely structural.
+
+name: Validate KB Bundle
+
+on:
+  pull_request:
+    paths:
+      - 'entries/**'
+      - 'tool/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+  push:
+    branches:
+      - main
+    paths:
+      - 'entries/**'
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate (${{ matrix.channel }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [stable, candidate, experimental]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '>=3.6.0'
+
+      - name: Install dependencies
+        run: dart pub get
+
+      - name: Determine version for bundle
+        id: version
+        run: |
+          # Use the current date as a build-time version for PR validation.
+          # Release builds use the git tag (see publish.yml).
+          echo "bundle_version=0.0.0-ci.$(date +%Y%m%d%H%M%S)" >> "$GITHUB_OUTPUT"
+
+      - name: Build bundle (${{ matrix.channel }})
+        run: |
+          dart run tool/build_bundle.dart \
+            --version "${{ steps.version.outputs.bundle_version }}" \
+            --channel ${{ matrix.channel }} \
+            --out /tmp/dist
+
+      - name: Validate bundle (${{ matrix.channel }} gate)
+        run: |
+          dart run tool/validate.dart \
+            --bundle "/tmp/dist/jankdoc-kb-${{ steps.version.outputs.bundle_version }}.jankdoc-kb" \
+            --channel ${{ matrix.channel }} \
+            --format json \
+            | tee /tmp/validate-${{ matrix.channel }}.json
+
+          # Re-run in text mode for human-readable log output.
+          dart run tool/validate.dart \
+            --bundle "/tmp/dist/jankdoc-kb-${{ steps.version.outputs.bundle_version }}.jankdoc-kb" \
+            --channel ${{ matrix.channel }}
+
+      - name: Upload validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validate-report-${{ matrix.channel }}
+          path: /tmp/validate-${{ matrix.channel }}.json
+          retention-days: 7

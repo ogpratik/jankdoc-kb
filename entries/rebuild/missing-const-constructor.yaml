@@ -1,0 +1,32 @@
+# Missing const Constructor — Unnecessary Rebuilds
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: missing-const-constructor
+category: rebuild
+channel: stable
+severity: medium
+title: Missing const Constructor — Unnecessary Rebuilds
+description: |-
+  When a widget class lacks a const constructor, Flutter cannot cache the widget instance across builds. The parent's setState() forces the entire subtree to be rebuilt even when nothing changed. At scale (large lists, deep trees) this creates measurable UI thread jank.
+  
+  Diagnosis signals: Scaffold or other structural widgets rebuild at very high rates (rebuild count > targetFps × 2, i.e. >120/s at 60 fps); UI thread is dominant; there are no async or I/O signals in the stack.
+  
+  Fix: Add `const` constructors to stateless leaf widgets. Use `const` at call sites wherever the arguments are compile-time constants. Enable the `prefer_const_constructors` lint.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - Scaffold
+  stack_patterns: []
+  embed_chunks:
+    - Missing const constructor causes unnecessary widget rebuilds. Add const constructors to stateless widgets and use const at call sites.
+sources:
+  - https://dart.dev/effective-dart/usage#prefer-const-over-new
+  - https://docs.flutter.dev/perf/best-practices#use-const-widgets
+fix_guidance: Add const constructors to StatelessWidgets and use const at all constant call sites.
+expected_improvement:
+  min_reduction_percent: 20.0
+  max_reduction_percent: 60.0
+  description: Reduces rebuild frequency proportional to const adoption.
+deprecated: false

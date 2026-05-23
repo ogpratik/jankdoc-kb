@@ -1,0 +1,34 @@
+# Expensive Computation in build()
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: expensive-computation-in-build
+category: mainThreadJank
+channel: stable
+severity: high
+title: Expensive Computation in build()
+description: |-
+  Performing CPU-intensive work (sorting, filtering, encoding, cryptography) synchronously inside build() blocks the UI thread. Flutter's frame budget is 16.6ms at 60 fps — any computation that takes longer causes dropped frames.
+  
+  Diagnosis signals: UI thread dominant (uiMs >> rasterMs × 2); stack contains jsonDecode, jsonEncode, compute, sort, or heavy algorithm functions; no Isolate usage.
+  
+  Fix: Move expensive work to a separate Isolate using `compute()` (for one-shot tasks) or `Isolate.run()` (Dart 2.19+). Cache results with memoization.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types: []
+  stack_patterns:
+    - jsonDecode
+    - jsonEncode
+    - sort
+  embed_chunks:
+    - Expensive CPU computation in build() blocks the UI thread. Use compute() or Isolate.run() to offload work and cache results to avoid recomputation.
+sources:
+  - https://docs.flutter.dev/perf/best-practices
+  - https://api.flutter.dev/flutter/foundation/compute.html
+fix_guidance: Cache computation results outside build(); use compute() or Isolate.run() for heavy work.
+expected_improvement:
+  min_reduction_percent: 30.0
+  max_reduction_percent: 80.0
+  description: Depends on computation cost; isolate offload typically eliminates the jank entirely.
+deprecated: false

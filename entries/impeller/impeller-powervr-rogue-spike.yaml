@@ -1,0 +1,32 @@
+# Impeller PowerVR Rogue GPU Spike (flutter/flutter#161304)
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: impeller-powervr-rogue-spike
+category: impeller
+channel: stable
+severity: high
+title: Impeller PowerVR Rogue GPU Spike (flutter/flutter#161304)
+description: |-
+  Devices with PowerVR Rogue series GPUs (common in older MediaTek and some Imagination Technologies chipsets) show severe raster spikes with Impeller on Android. The GPU driver's interaction with Impeller's Vulkan command buffers triggers unusually long GPU synchronisation stalls.
+  
+  Diagnosis signals: Android device with Impeller enabled; GPU name contains "PowerVR Rogue"; raster thread ≥ UI thread × 2.
+  
+  Fix: Disable Impeller for affected devices in AndroidManifest.xml.
+flutter_version_range: ">=3.16.0"
+introduced_in: 1.0.0
+detection_signals:
+  widget_types: []
+  stack_patterns: []
+  requires_impeller: true
+  embed_chunks:
+    - Impeller PowerVR Rogue GPU spike on Android (flutter/flutter#161304). Disable Impeller for affected devices via AndroidManifest.
+sources:
+  - https://github.com/flutter/flutter/issues/161304
+  - https://docs.flutter.dev/release/breaking-changes/android-impeller-preview
+fix_guidance: Disable Impeller for PowerVR Rogue devices via AndroidManifest.xml meta-data.
+expected_improvement:
+  min_reduction_percent: 50.0
+  max_reduction_percent: 90.0
+  description: Switching to Skia on affected devices eliminates the GPU stalls.
+deprecated: false

@@ -1,0 +1,33 @@
+# BackdropFilter / ImageFilter.blur GPU Overdraw
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: backdrop-filter-overdraw
+category: overdraw
+channel: stable
+severity: medium
+title: BackdropFilter / ImageFilter.blur GPU Overdraw
+description: |-
+  BackdropFilter blurs everything behind it — Flutter must composite the entire scene behind the filter into an offscreen buffer, apply the Gaussian blur kernel, then composite the result back. The cost scales with the blur radius and the covered area. Multiple BackdropFilters stack multiplicatively.
+  
+  Diagnosis signals: raster thread dominant (rasterMs ≥ uiMs × 1.5); BackdropFilter in widget rebuild counts or ImageFilter.blur in the CPU stack.
+  
+  Fix: Minimise the blur area. Cache the blurred background as a static image if it doesn't change. Limit sigmaX/sigmaY values. Use RepaintBoundary to isolate the blurred layer.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - BackdropFilter
+  stack_patterns:
+    - ImageFilter.blur
+  embed_chunks:
+    - BackdropFilter blurs the entire scene behind it causing GPU overdraw. Minimise blur area, reduce sigma values, use RepaintBoundary.
+sources:
+  - https://api.flutter.dev/flutter/widgets/BackdropFilter-class.html
+  - https://docs.flutter.dev/perf/rendering-performance
+fix_guidance: Reduce blur area and sigma values; wrap BackdropFilter in RepaintBoundary to isolate the blurred layer.
+expected_improvement:
+  min_reduction_percent: 15.0
+  max_reduction_percent: 40.0
+  description: Depends on blur radius and covered area.
+deprecated: false

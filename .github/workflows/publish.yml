@@ -1,0 +1,152 @@
+# Release workflow for jankdoc-kb.
+#
+# Triggers when a version tag is pushed:
+#   v1.0.0            → stable channel bundle
+#   v1.1.0-candidate.1 → candidate channel bundle
+#   v1.2.0-exp.1      → experimental channel bundle
+#
+# Steps:
+#   1. Build bundle (no embeddings — maintainer runs embed_bundle.dart locally).
+#   2. Validate bundle against channel gate (blocks release on failure).
+#   3. Create GitHub Release and upload the .jankdoc-kb asset.
+#
+# Beta note: embedding is done by the maintainer locally before pushing the tag.
+# The asset uploaded here is expected to already contain pre-computed embeddings.
+# If no embeddings are present (early-beta), the daemon falls back to runtime
+# Ollama embedding — this is acceptable and documented in the daemon startup log.
+#
+# To publish a release:
+#   1. Run `dart run tool/embed_bundle.dart --bundle dist/jankdoc-kb-X.Y.Z.jankdoc-kb`
+#   2. Commit the updated dist/ file (it is .gitignored by default).
+#      For release assets, copy to a staging location and push the tag.
+#   3. Actually: just push the tag — CI rebuilds from YAML entries then validates.
+#      The embedded artifact is uploaded manually as a release asset override, OR
+#      the release asset is the CI-built (un-embedded) bundle that the daemon
+#      will embed at runtime on first launch.
+#
+# Simpler approach implemented here: CI builds + validates the bundle,
+# creates the release, uploads the asset. No embeddings in CI (no Ollama).
+# Maintainer may re-upload an embedded version afterwards via the GitHub UI
+# or `gh release upload --clobber`.
+
+name: Publish KB Bundle
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*'
+
+permissions:
+  contents: write  # needed to create GitHub releases
+
+jobs:
+  publish:
+    name: Publish ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: '>=3.6.0'
+
+      - name: Install dependencies
+        run: dart pub get
+
+      - name: Parse tag version and channel
+        id: tag
+        run: |
+          TAG="${{ github.ref_name }}"
+          # Strip the leading 'v'
+          VERSION="${TAG#v}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          # Determine channel from version string.
+          if echo "$VERSION" | grep -qE '\-candidate\.'; then
+            echo "channel=candidate" >> "$GITHUB_OUTPUT"
+          elif echo "$VERSION" | grep -qE '\-exp\.'; then
+            echo "channel=experimental" >> "$GITHUB_OUTPUT"
+          else
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "Parsed: version=$VERSION, channel determined from tag"
+
+      - name: Build bundle
+        run: |
+          dart run tool/build_bundle.dart \
+            --version "${{ steps.tag.outputs.version }}" \
+            --channel "${{ steps.tag.outputs.channel }}" \
+            --out dist
+          echo "BUNDLE_PATH=dist/jankdoc-kb-${{ steps.tag.outputs.version }}.jankdoc-kb" >> "$GITHUB_ENV"
+
+      - name: Validate bundle (channel gate)
+        run: |
+          dart run tool/validate.dart \
+            --bundle "$BUNDLE_PATH" \
+            --channel "${{ steps.tag.outputs.channel }}"
+
+      - name: Generate release notes
+        id: notes
+        run: |
+          VERSION="${{ steps.tag.outputs.version }}"
+          CHANNEL="${{ steps.tag.outputs.channel }}"
+          ENTRY_COUNT=$(dart run tool/validate.dart \
+            --bundle "$BUNDLE_PATH" \
+            --channel "$CHANNEL" \
+            --format json | jq '.summary.total')
+
+          cat <<EOF > /tmp/release_notes.md
+          ## JankDoc KB $VERSION ($CHANNEL)
+
+          ### What's in this bundle
+          - **$ENTRY_COUNT** antipattern entries (channel: $CHANNEL)
+          - Embeddings: **not pre-computed** — the JankDoc daemon will embed at runtime using your local Ollama instance on first launch. This is automatic and takes ~30 seconds.
+
+          ### Installing
+          The JankDoc daemon auto-downloads this bundle on startup when a newer version is available. No manual steps required.
+
+          To manually install:
+          \`\`\`bash
+          # macOS / Linux
+          mkdir -p ~/.jankdoc/kb
+          curl -L https://github.com/ogpratik/jankdoc-kb/releases/download/${{ github.ref_name }}/jankdoc-kb-${VERSION}.jankdoc-kb \
+            -o ~/.jankdoc/kb/jankdoc-kb-${VERSION}.jankdoc-kb
+          \`\`\`
+
+          ### Checksums
+          \`\`\`
+          $(sha256sum "$BUNDLE_PATH" | awk '{print $1}')  jankdoc-kb-${VERSION}.jankdoc-kb
+          \`\`\`
+          EOF
+          echo "notes_path=/tmp/release_notes.md" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          CHANNEL="${{ steps.tag.outputs.channel }}"
+          VERSION="${{ steps.tag.outputs.version }}"
+
+          # Mark pre-releases for non-stable channels.
+          PRERELEASE_FLAG=""
+          if [ "$CHANNEL" != "stable" ]; then
+            PRERELEASE_FLAG="--prerelease"
+          fi
+
+          gh release create "${{ github.ref_name }}" \
+            --title "JankDoc KB $VERSION" \
+            --notes-file "${{ steps.notes.outputs.notes_path }}" \
+            $PRERELEASE_FLAG \
+            "$BUNDLE_PATH#jankdoc-kb-${VERSION}.jankdoc-kb"
+
+      - name: Summary
+        run: |
+          echo "### Released ${{ github.ref_name }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Bundle: \`$BUNDLE_PATH\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Channel: ${{ steps.tag.outputs.channel }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Asset uploaded to GitHub Releases ✓" >> "$GITHUB_STEP_SUMMARY"

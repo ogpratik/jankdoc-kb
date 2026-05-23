@@ -1,0 +1,34 @@
+# Opacity Widget Causing saveLayer GPU Overdraw
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: raster-overdraw-opacity
+category: overdraw
+channel: stable
+severity: high
+title: Opacity Widget Causing saveLayer GPU Overdraw
+description: |-
+  The Opacity widget forces the GPU to composite its subtree into an offscreen buffer (via saveLayer) before blending it with the scene. This is expensive — it allocates a full-resolution texture and requires two GPU passes. On large widgets or in lists, this can easily push the raster thread over the 16ms frame budget.
+  
+  Diagnosis signals: raster thread dominant (rasterMs ≥ uiMs × 1.5); raster time > 8ms; Opacity widget in rebuild counts or saveLayer in the CPU stack.
+  
+  Fix: Replace Opacity with FadeTransition (for animated opacity) or AnimatedOpacity (for setState-driven transitions). These use RenderObject-level compositing which is much cheaper.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - Opacity
+  stack_patterns:
+    - saveLayer
+  min_raster_thread_ms: 8.0
+  embed_chunks:
+    - Opacity widget triggers saveLayer GPU overdraw. Replace with FadeTransition for animations or AnimatedOpacity for setState-driven transitions.
+sources:
+  - https://docs.flutter.dev/perf/rendering-performance#opacity-and-clipping
+  - https://api.flutter.dev/flutter/widgets/FadeTransition-class.html
+fix_guidance: Replace Opacity with FadeTransition (animated) or AnimatedOpacity (setState-driven).
+expected_improvement:
+  min_reduction_percent: 20.0
+  max_reduction_percent: 50.0
+  description: 3–8ms raster time reduction by eliminating the offscreen buffer.
+deprecated: false

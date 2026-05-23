@@ -1,0 +1,34 @@
+# Platform Channel Call Blocking UI Thread
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: platform-channel-ui-block
+category: platformChannel
+channel: stable
+severity: high
+title: Platform Channel Call Blocking UI Thread
+description: |-
+  MethodChannel.invokeMethod() is asynchronous but if the native side performs synchronous work that takes too long, or if the call is awaited inside build(), the UI can appear frozen.
+  
+  Diagnosis signals: MethodChannel, BasicMessageChannel, or EventChannel in the UI thread CPU stack; uiMs > 8ms and UI dominant; the call site is inside a build() method.
+  
+  Fix: Never call platform channels from build(). Pre-fetch results in initState() and display with FutureBuilder.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types: []
+  stack_patterns:
+    - MethodChannel
+    - BasicMessageChannel
+    - EventChannel
+  embed_chunks:
+    - Platform channel call inside build() or blocking UI thread. Pre-fetch results in initState() and use FutureBuilder for display.
+sources:
+  - https://docs.flutter.dev/platform-integration/platform-channels
+  - https://docs.flutter.dev/perf/isolates
+fix_guidance: Move platform channel calls out of build(); pre-fetch in initState() and present via FutureBuilder.
+expected_improvement:
+  min_reduction_percent: 25.0
+  max_reduction_percent: 60.0
+  description: Eliminates the synchronous channel round-trip from the frame budget.
+deprecated: false

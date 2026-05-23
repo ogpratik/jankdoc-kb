@@ -1,0 +1,33 @@
+# Helper Method Instead of Widget (No Rebuild Caching)
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: helper-method-instead-of-widget
+category: rebuild
+channel: stable
+severity: medium
+title: Helper Method Instead of Widget (No Rebuild Caching)
+description: |-
+  Extracting UI into a private method (e.g. `_buildHeader()`) instead of a separate StatelessWidget means Flutter treats it as part of the parent's build output with no identity. The parent's setState() unconditionally rebuilds the helper's output even if its inputs haven't changed, and `const` cannot be used.
+  
+  Diagnosis signals: Column or Row widgets rebuilding at high rates (>targetFps × 3); UI dominant; no async signals; many nested helper method calls in the stack.
+  
+  Fix: Extract helper methods into proper StatelessWidget subclasses with const constructors. Flutter's element reconciliation can then skip rebuilding them when their props are unchanged.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - Column
+    - Row
+  stack_patterns: []
+  embed_chunks:
+    - Helper method _buildX() instead of StatelessWidget prevents Flutter rebuild caching. Extract into StatelessWidget with const constructor.
+sources:
+  - https://docs.flutter.dev/perf/best-practices#control-build-cost
+  - https://www.youtube.com/watch?v=IOyq-eTRhvo
+fix_guidance: Replace _buildX() helper methods with StatelessWidget subclasses that have const constructors.
+expected_improvement:
+  min_reduction_percent: 20.0
+  max_reduction_percent: 50.0
+  description: Flutter can skip rebuilding extracted widgets when inputs are unchanged.
+deprecated: false

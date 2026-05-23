@@ -1,0 +1,33 @@
+# Shader Compilation Jank (First-Frame Hitches)
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: shader-compilation-jank
+category: shaderCompilation
+channel: stable
+severity: high
+title: Shader Compilation Jank (First-Frame Hitches)
+description: |-
+  Flutter compiles GLSL shaders on first use. When a new visual effect (gradient, blur, shadow, custom paint) is encountered for the first time, the GPU driver compiles the shader synchronously on the raster thread, causing a frame hitch of 50–500ms.
+  
+  Diagnosis signals: raster dominant (rasterMs ≥ uiMs × 2); rasterMs > 16ms; compileShader appears in the raster/UI stack; hitch occurs on first navigation or first use of a visual effect.
+  
+  Fix: Use SkSL shader warm-up (Skia backend) or migrate to Impeller which eliminates runtime shader compilation.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types: []
+  stack_patterns:
+    - compileShader
+  min_raster_thread_ms: 16.0
+  embed_chunks:
+    - Shader compilation jank on first frame. Use SkSL warm-up with --cache-sksl or migrate to Impeller for offline shader compilation.
+sources:
+  - https://docs.flutter.dev/perf/shader
+  - https://docs.flutter.dev/perf/impeller
+fix_guidance: Capture shaders with --cache-sksl and bundle them, or enable Impeller to eliminate runtime compilation.
+expected_improvement:
+  min_reduction_percent: 60.0
+  max_reduction_percent: 100.0
+  description: Eliminates the one-time shader compilation hitch on first render.
+deprecated: false

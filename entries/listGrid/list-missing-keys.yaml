@@ -1,0 +1,35 @@
+# Dynamic List Missing Widget Keys
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: list-missing-keys
+category: listGrid
+channel: stable
+severity: medium
+title: Dynamic List Missing Widget Keys
+description: |-
+  When a dynamic list reorders or removes items without keys, Flutter's reconciliation algorithm cannot match old widget instances to new ones. It falls back to rebuilding and remounting every widget in the affected range.
+  
+  Diagnosis signals: UI thread dominant; ListView or GridView in rebuild counts; updateChild in the CPU stack; ListTile or item widget rebuild count exceeds targetFps × 2.
+  
+  Fix: Provide ValueKey(item.id) to every item in a dynamic list.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - ListView
+    - GridView
+    - ListTile
+  stack_patterns:
+    - updateChild
+  embed_chunks:
+    - Dynamic list missing widget keys causes full rebuild on reorder. Add ValueKey(item.id) to list items.
+sources:
+  - https://api.flutter.dev/flutter/foundation/Key-class.html
+  - https://www.youtube.com/watch?v=kn0EOS-ZiIc
+fix_guidance: Add ValueKey(item.id) to every item in dynamic lists to enable Flutter reconciliation.
+expected_improvement:
+  min_reduction_percent: 20.0
+  max_reduction_percent: 55.0
+  description: Flutter skips rebuilding unchanged items; improvement scales with list size.
+deprecated: false

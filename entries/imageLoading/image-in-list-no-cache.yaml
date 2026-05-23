@@ -1,0 +1,35 @@
+# Network Images in List Without Caching
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: image-in-list-no-cache
+category: imageLoading
+channel: stable
+severity: high
+title: Network Images in List Without Caching
+description: |-
+  Image.network() fetches and decodes images every time the widget is first built. In a ListView, items are recycled as you scroll — if images aren't cached, the same URLs are fetched repeatedly.
+  
+  Diagnosis signals: UI or raster dominant; ListView or GridView in rebuilds; Image.network or NetworkImage in the CPU stack.
+  
+  Fix: Use cached_network_image or flutter_cache_manager. Specify cacheWidth/cacheHeight to decode at display resolution.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - ListView
+    - GridView
+  stack_patterns:
+    - Image.network
+    - NetworkImage
+  embed_chunks:
+    - Network images in list without caching causes redundant fetches on scroll. Use CachedNetworkImage with memCacheWidth/Height.
+sources:
+  - https://pub.dev/packages/cached_network_image
+  - https://docs.flutter.dev/cookbook/images/cached-images
+fix_guidance: Replace Image.network with CachedNetworkImage; set memCacheWidth/Height to display resolution.
+expected_improvement:
+  min_reduction_percent: 30.0
+  max_reduction_percent: 70.0
+  description: Eliminates network round-trips for cached images; decode cost also reduced.
+deprecated: false

@@ -1,0 +1,32 @@
+# Impeller CustomScrollView Android Jank (flutter/flutter#168788)
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: impeller-custom-scroll-view-android
+category: impeller
+channel: stable
+severity: high
+title: Impeller CustomScrollView Android Jank (flutter/flutter#168788)
+description: |-
+  CustomScrollView with complex slivers shows increased raster-thread jank on Android with Impeller enabled compared to Skia. The issue is related to how Impeller handles the clipping and compositing of sliver children during fast fling gestures.
+  
+  Diagnosis signals: Android device with Impeller enabled; CustomScrollView in rebuild counts; raster thread dominant during scroll.
+  
+  Fix: Try disabling Impeller for the affected Android versions or simplify sliver content. Track flutter/flutter#168788 for upstream resolution.
+flutter_version_range: ">=3.16.0"
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - CustomScrollView
+  stack_patterns: []
+  requires_impeller: true
+  embed_chunks:
+    - Impeller CustomScrollView Android jank (flutter/flutter#168788). Simplify sliver content or disable Impeller on affected Android versions.
+sources:
+  - https://github.com/flutter/flutter/issues/168788
+fix_guidance: Prefer SliverList over complex custom slivers; consider disabling Impeller on affected Android versions.
+expected_improvement:
+  min_reduction_percent: 15.0
+  max_reduction_percent: 40.0
+  description: Simplifying sliver content reduces per-frame compositing cost.
+deprecated: false

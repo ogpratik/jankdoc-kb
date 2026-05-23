@@ -1,0 +1,35 @@
+# Missing RepaintBoundary on Animated Widget
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: missing-repaint-boundary
+category: overdraw
+channel: stable
+severity: medium
+title: Missing RepaintBoundary on Animated Widget
+description: |-
+  Without a RepaintBoundary, an animated widget that repaints every frame causes its entire parent layer to repaint too — including sibling widgets that haven't changed. For complex UIs with background content, this is a significant raster-thread waste.
+  
+  Diagnosis signals: raster thread dominant; rasterMs > 8ms; AnimatedBuilder, AnimatedContainer, or TweenAnimationBuilder in rebuild counts but no RepaintBoundary.
+  
+  Fix: Wrap independently animated widgets in RepaintBoundary. Flutter creates a new layer for the bounded widget, limiting repaints to just that layer on animation ticks.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - AnimatedBuilder
+    - AnimatedContainer
+    - TweenAnimationBuilder
+  stack_patterns: []
+  min_raster_thread_ms: 8.0
+  embed_chunks:
+    - Missing RepaintBoundary on animated widget causes sibling repaints. Wrap independently animated widgets in RepaintBoundary.
+sources:
+  - https://api.flutter.dev/flutter/widgets/RepaintBoundary-class.html
+  - https://docs.flutter.dev/perf/rendering-performance#repaint-rainbow
+fix_guidance: Wrap independently animated widgets in RepaintBoundary to isolate their raster layer.
+expected_improvement:
+  min_reduction_percent: 15.0
+  max_reduction_percent: 35.0
+  description: Limits raster work to just the animated layer on each tick.
+deprecated: false

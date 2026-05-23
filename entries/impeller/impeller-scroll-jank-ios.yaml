@@ -1,0 +1,37 @@
+# Impeller Scroll Jank on iOS (flutter/flutter#137992)
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: impeller-scroll-jank-ios
+category: impeller
+channel: stable
+severity: high
+title: Impeller Scroll Jank on iOS (flutter/flutter#137992)
+description: |-
+  A known Impeller regression on iOS causes scroll jank when lists contain widgets with complex paint operations (gradients, shadows, custom painters). The raster thread spikes because Impeller's tile-based rendering path handles certain draw calls less efficiently than Skia in specific scenarios.
+  
+  Diagnosis signals: iOS device with Impeller enabled; raster thread dominant (rasterMs ≥ uiMs × 1.5) and rasterMs > 8ms; ListView, GridView, CustomScrollView, PageView, or SingleChildScrollView in the widget tree.
+  
+  Fix: Add RepaintBoundary around complex list items. Simplify per-item paint operations — replace gradients with flat colors where possible.
+flutter_version_range: ">=3.10.0"
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - ListView
+    - GridView
+    - CustomScrollView
+    - PageView
+  stack_patterns: []
+  min_raster_thread_ms: 8.0
+  requires_impeller: true
+  embed_chunks:
+    - Impeller scroll jank on iOS (flutter/flutter#137992). Add RepaintBoundary around complex list items, simplify paint operations.
+sources:
+  - https://github.com/flutter/flutter/issues/137992
+  - https://docs.flutter.dev/perf/impeller
+fix_guidance: Wrap complex list items in RepaintBoundary; simplify gradients and shadows in list item builds.
+expected_improvement:
+  min_reduction_percent: 20.0
+  max_reduction_percent: 50.0
+  description: RepaintBoundary isolates per-item paint; improvement varies by list item complexity.
+deprecated: false

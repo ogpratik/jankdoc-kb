@@ -1,0 +1,37 @@
+# Impeller Elevation + Rounded Corners Raster Spike (flutter/flutter#162312)
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: impeller-elevation-rounded-corners
+category: impeller
+channel: stable
+severity: medium
+title: Impeller Elevation + Rounded Corners Raster Spike (flutter/flutter#162312)
+description: |-
+  On iOS with Impeller, combining Material elevation (shadows) with BorderRadius triggers expensive path tessellation on the raster thread. The Card widget with its default elevation is the most common trigger.
+  
+  Diagnosis signals: iOS device with Impeller enabled; raster thread dominant (rasterMs ≥ uiMs × 1.5); Card, Material, or PhysicalModel in rebuild counts; BorderRadius in the CPU stack.
+  
+  Fix: Remove or reduce elevation on Cards inside scrollable lists. Use a flat card design (elevation: 0) with border decoration instead.
+flutter_version_range: ">=3.10.0"
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - Card
+    - Material
+    - PhysicalModel
+  stack_patterns:
+    - elevation
+    - BorderRadius
+  requires_impeller: true
+  embed_chunks:
+    - Impeller elevation + rounded corners raster spike on iOS (flutter/flutter#162312). Use flat card design with border decoration instead of elevation.
+sources:
+  - https://github.com/flutter/flutter/issues/162312
+  - https://docs.flutter.dev/perf/impeller
+fix_guidance: Replace elevation on scrollable Cards with a flat design using border decoration; wrap in RepaintBoundary.
+expected_improvement:
+  min_reduction_percent: 20.0
+  max_reduction_percent: 50.0
+  description: Eliminating tessellated shadows reduces raster-thread work per scroll frame.
+deprecated: false

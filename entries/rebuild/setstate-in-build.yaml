@@ -1,0 +1,33 @@
+# setState Called During Build
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: setstate-in-build
+category: rebuild
+channel: stable
+severity: critical
+title: setState Called During Build
+description: |-
+  Calling setState() inside a build() method (or a callback that fires during build) creates a rebuild loop: build → setState → scheduleFrame → build again. Flutter detects many of these cases and throws assertions in debug mode, but indirect calls through listeners, InheritedWidgets, or SchedulerBinding callbacks can slip through.
+  
+  Diagnosis signals: setState appears in the UI thread CPU stack trace during a jank frame; rebuild count for the widget is extremely high (often >100/frame); UI thread time is dominant (uiMs >> rasterMs).
+  
+  Fix: Never call setState during the synchronous build phase. Move listener registration to initState/didChangeDependencies. Use addPostFrameCallback to schedule updates after the current frame.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types: []
+  stack_patterns:
+    - setState
+    - build
+  embed_chunks:
+    - Calling setState inside build() creates a rebuild loop. Move listener registration to initState and use addPostFrameCallback for post-build updates.
+sources:
+  - https://docs.flutter.dev/testing/common-errors#setstate-called-during-build
+  - https://api.flutter.dev/flutter/widgets/State/setState.html
+fix_guidance: Move setState calls out of build(); register listeners in initState() and unregister in dispose().
+expected_improvement:
+  min_reduction_percent: 50.0
+  max_reduction_percent: 95.0
+  description: Eliminates the rebuild loop — often resolves the jank entirely.
+deprecated: false

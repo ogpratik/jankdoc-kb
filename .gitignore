@@ -1,0 +1,16 @@
+# Dart
+.dart_tool/
+.packages
+build/
+pubspec.lock
+
+# Bundle outputs — embedded bundles get uploaded as release assets, not committed.
+dist/*.jankdoc-kb
+
+# Editor
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store

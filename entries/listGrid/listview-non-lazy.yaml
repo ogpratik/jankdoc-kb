@@ -1,0 +1,33 @@
+# Non-Lazy ListView (All Children Built at Once)
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: listview-non-lazy
+category: listGrid
+channel: stable
+severity: high
+title: Non-Lazy ListView (All Children Built at Once)
+description: |-
+  ListView(children: [...]) builds ALL child widgets immediately, even those far outside the viewport. For lists of more than ~20 items this is wasteful; for long lists it is a major jank source.
+  
+  Diagnosis signals: UI thread dominant; ListView in rebuild counts; SliverList in the CPU stack; rebuild count for ListView exceeds targetFps × 0.5.
+  
+  Fix: Replace ListView(children: [...]) with ListView.builder() which builds children lazily on demand.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - ListView
+  stack_patterns:
+    - SliverList
+  embed_chunks:
+    - Non-lazy ListView(children:[...]) builds all items at once. Replace with ListView.builder() for lazy item construction.
+sources:
+  - https://api.flutter.dev/flutter/widgets/ListView-class.html
+  - https://docs.flutter.dev/cookbook/lists/long-lists
+fix_guidance: Replace ListView(children:[...]) with ListView.builder() for O(1) viewport-based rendering.
+expected_improvement:
+  min_reduction_percent: 40.0
+  max_reduction_percent: 90.0
+  description: Reduces item construction from O(n) to O(visible items) — typically ~20 items.
+deprecated: false

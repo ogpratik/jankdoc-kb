@@ -1,0 +1,34 @@
+# ValueNotifier / ChangeNotifier Rebuilding Whole Tree
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: value-notifier-whole-tree-rebuild
+category: rebuild
+channel: stable
+severity: high
+title: ValueNotifier / ChangeNotifier Rebuilding Whole Tree
+description: |-
+  Attaching a ValueListenableBuilder or ListenableBuilder high in the widget tree (e.g. on MaterialApp or a top-level Scaffold) causes the entire subtree to rebuild every time the notifier fires. This is functionally correct but performance-catastrophic for complex UIs.
+  
+  Diagnosis signals: notifyListeners or ValueListenableBuilder in the CPU stack; rebuild count for MaterialApp or high-level widgets exceeds targetFps × 1.0; UI thread dominant.
+  
+  Fix: Move the ValueListenableBuilder as close as possible to the widget that actually uses the value. Consider splitting the notifier into smaller, focused notifiers.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - MaterialApp
+  stack_patterns:
+    - notifyListeners
+    - ValueListenableBuilder
+  embed_chunks:
+    - ValueNotifier or ChangeNotifier attached too high in the tree rebuilds the entire subtree. Move ValueListenableBuilder close to the consuming widget.
+sources:
+  - https://api.flutter.dev/flutter/foundation/ValueListenableBuilder-class.html
+  - https://docs.flutter.dev/perf/best-practices
+fix_guidance: Move ValueListenableBuilder as close to the consuming widget as possible; split large notifiers.
+expected_improvement:
+  min_reduction_percent: 30.0
+  max_reduction_percent: 70.0
+  description: Limits rebuild scope to just the widget that consumes the value.
+deprecated: false

@@ -1,0 +1,35 @@
+# ClipRRect / ClipPath Causing Raster Overdraw
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: raster-overdraw-clip
+category: overdraw
+channel: stable
+severity: high
+title: ClipRRect / ClipPath Causing Raster Overdraw
+description: |-
+  ClipRRect, ClipPath, and ClipOval with non-trivial clip shapes force the GPU to use saveLayer to isolate the clipped subtree. The cost grows with the area of the clipped widget and the number of layers beneath it.
+  
+  Diagnosis signals: raster thread dominant; rasterMs > 8ms; ClipRRect, ClipPath, or ClipOval in rebuild counts.
+  
+  Fix: Prefer Container with borderRadius and a BoxDecoration instead of ClipRRect for rounded corners. If ClipPath is required, mark the widget with a RepaintBoundary.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - ClipRRect
+    - ClipPath
+    - ClipOval
+  stack_patterns: []
+  min_raster_thread_ms: 8.0
+  embed_chunks:
+    - ClipRRect/ClipPath forces saveLayer and raster overdraw. Use Container with BorderRadius instead for rounded corners.
+sources:
+  - https://docs.flutter.dev/perf/rendering-performance
+  - https://api.flutter.dev/flutter/widgets/ClipRRect-class.html
+fix_guidance: Replace ClipRRect with Container + BoxDecoration borderRadius; wrap unavoidable ClipPath in RepaintBoundary.
+expected_improvement:
+  min_reduction_percent: 20.0
+  max_reduction_percent: 45.0
+  description: Eliminates the saveLayer allocation for rounded corner cases.
+deprecated: false

@@ -1,0 +1,33 @@
+# Images Decoded at Full Resolution (Missing cacheWidth/cacheHeight)
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: image-no-resize-cache
+category: imageLoading
+channel: stable
+severity: medium
+title: Images Decoded at Full Resolution (Missing cacheWidth/cacheHeight)
+description: |-
+  Flutter decodes network and asset images at their native resolution by default. A 4K image displayed at 100×100 logical pixels still allocates a 4K texture in GPU memory. The raster thread bears the decode cost.
+  
+  Diagnosis signals: raster thread dominant; instantiateImageCodec or decodeImageFromList in the CPU stack.
+  
+  Fix: Specify cacheWidth and/or cacheHeight on Image widgets to instruct Flutter to resize during decode.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types: []
+  stack_patterns:
+    - instantiateImageCodec
+    - decodeImageFromList
+  embed_chunks:
+    - Images decoded at full native resolution waste GPU memory. Set cacheWidth/cacheHeight to display resolution (logical size × devicePixelRatio).
+sources:
+  - https://api.flutter.dev/flutter/widgets/Image/cacheWidth.html
+  - https://docs.flutter.dev/perf/best-practices#rendering-and-layout
+fix_guidance: Set cacheWidth/cacheHeight on Image to logical_size × devicePixelRatio to decode at display resolution.
+expected_improvement:
+  min_reduction_percent: 20.0
+  max_reduction_percent: 60.0
+  description: Up to 16× memory reduction for 4K-to-thumbnail decode; raster time scales proportionally.
+deprecated: false

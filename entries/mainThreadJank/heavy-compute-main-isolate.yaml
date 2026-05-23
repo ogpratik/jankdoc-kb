@@ -1,0 +1,32 @@
+# Heavy Computation on the Main Isolate
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: heavy-compute-main-isolate
+category: mainThreadJank
+channel: stable
+severity: high
+title: Heavy Computation on the Main Isolate
+description: |-
+  Dart is single-threaded per isolate. Any synchronous CPU-intensive operation (sorting large lists, image processing, cryptography, regex on large strings) runs on the main isolate's event loop and blocks all UI updates.
+  
+  Diagnosis signals: UI thread dominant (uiMs ≥ rasterMs × 2) and uiMs > 16ms; no Isolate or compute() visible in the stack; the operation is not I/O.
+  
+  Fix: Offload to a worker isolate using `compute()` for one-shot tasks or `Isolate.spawn()` for long-running workers.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types: []
+  stack_patterns: []
+  min_ui_thread_ms: 16.0
+  embed_chunks:
+    - Heavy CPU computation on main isolate blocking UI updates. Use compute() for one-shot tasks or Isolate.spawn() for long-running workers.
+sources:
+  - https://dart.dev/guides/language/concurrency
+  - https://api.flutter.dev/flutter/foundation/compute.html
+fix_guidance: Offload heavy computation with compute() or Isolate.run(); never block the main isolate > 16ms.
+expected_improvement:
+  min_reduction_percent: 40.0
+  max_reduction_percent: 95.0
+  description: Moves the CPU work off the UI thread; UI stays responsive at 60fps.
+deprecated: false

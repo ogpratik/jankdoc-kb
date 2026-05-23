@@ -1,0 +1,34 @@
+# InheritedWidget Triggering Excessive Rebuilds
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: inherited-widget-over-rebuild
+category: rebuild
+channel: stable
+severity: high
+title: InheritedWidget Triggering Excessive Rebuilds
+description: |-
+  InheritedWidget notifies every descendant that calls `context.dependOnInheritedWidgetOfExactType()` whenever it changes. If the InheritedWidget holds a large state object that changes frequently, or if widgets depend on the entire object rather than a specific field, many unnecessary rebuilds occur.
+  
+  Diagnosis signals: didChangeDependencies or dependOnInheritedWidgetOfExactType in the CPU stack; rebuild count for Consumer widgets exceeds targetFps × 2; UI thread dominant.
+  
+  Fix: Split large InheritedWidgets into smaller, focused ones. Use `select()` with Riverpod or Provider to subscribe to only the fields that affect a given widget. Override `updateShouldNotify` to return false when the relevant data hasn't changed.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - Consumer
+  stack_patterns:
+    - didChangeDependencies
+    - dependOnInheritedWidgetOfExactType
+  embed_chunks:
+    - InheritedWidget triggering excessive rebuilds. Split into smaller InheritedWidgets, use select() to subscribe to specific fields, override updateShouldNotify.
+sources:
+  - https://api.flutter.dev/flutter/widgets/InheritedWidget-class.html
+  - https://docs.flutter.dev/data-and-backend/state-mgmt/options
+fix_guidance: Split large InheritedWidgets by concern; use Riverpod select() or override updateShouldNotify.
+expected_improvement:
+  min_reduction_percent: 30.0
+  max_reduction_percent: 70.0
+  description: Reduces rebuild scope to only widgets that depend on changed fields.
+deprecated: false

@@ -1,0 +1,25 @@
+name: jankdoc_kb_tool
+description: >
+  Build, embed, and validate tooling for the jankdoc-kb knowledge base.
+  Not published to pub.dev. Consumed only by maintainers and CI.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  # Source of KbEntry / KbBundle / EmbeddingManifest types.
+  # During development this is a path dep; replace with a pub version once
+  # jankdoc_core is published.
+  jankdoc_core:
+    path: ../jankdoc/packages/jankdoc_core
+
+  yaml: ^3.1.2
+  args: ^2.5.0
+  crypto: ^3.0.5
+  http: ^1.2.0
+
+dev_dependencies:
+  lints: ^4.0.0
+  test: ^1.25.0

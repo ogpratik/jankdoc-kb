@@ -1,0 +1,33 @@
+# ListView Without itemExtent — Slow Layout
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: listview-missing-extent
+category: listGrid
+channel: stable
+severity: medium
+title: ListView Without itemExtent — Slow Layout
+description: |-
+  Without itemExtent or prototypeItem, ListView must lay out each item to determine its height before it can calculate the scroll extent and decide which items are visible. For long lists this means O(n) layout work.
+  
+  Diagnosis signals: UI thread dominant; ListView in rebuild counts; performLayout in the CPU stack; uiMs > 8ms.
+  
+  Fix: Set itemExtent if all items have the same fixed height. Use prototypeItem if items have the same type. For truly variable heights, use SliverList with a more efficient delegate.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types:
+    - ListView
+  stack_patterns:
+    - performLayout
+  embed_chunks:
+    - ListView without itemExtent causes O(n) layout for off-screen items. Set itemExtent for uniform-height lists or use prototypeItem.
+sources:
+  - https://api.flutter.dev/flutter/widgets/ListView/itemExtent.html
+  - https://docs.flutter.dev/perf/best-practices#use-itemextent-in-listviews
+fix_guidance: Set itemExtent for fixed-height lists; use prototypeItem for same-type variable-height lists.
+expected_improvement:
+  min_reduction_percent: 20.0
+  max_reduction_percent: 60.0
+  description: O(1) layout math vs O(n) item measurement; improvement scales with list length.
+deprecated: false

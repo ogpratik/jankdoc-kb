@@ -1,0 +1,35 @@
+# Synchronous I/O Blocking the UI Thread
+# Auto-generated from kb_catalog.dart by migrate_catalog_to_yaml.dart
+# Edit this file to update the entry. See ../../SCHEMA.md.
+
+id: sync-io-on-ui-thread
+category: mainThreadJank
+channel: stable
+severity: critical
+title: Synchronous I/O Blocking the UI Thread
+description: |-
+  Dart's synchronous I/O methods (File.readAsStringSync, File.writeAsStringSync, Directory.listSync, etc.) block the calling thread until the OS completes the operation. When called on the UI thread, they freeze the app for the entire I/O duration.
+  
+  Diagnosis signals: readAsStringSync, writeAsStringSync, existsSync, or listSync in the UI thread CPU stack; uiMs dominates and is ≥ rasterMs × 2; UI thread time > 16ms.
+  
+  Fix: Always use async I/O on the UI thread. For operations that must be synchronous, use Isolate.run() or compute() to run them off the main isolate.
+flutter_version_range: any
+introduced_in: 1.0.0
+detection_signals:
+  widget_types: []
+  stack_patterns:
+    - readAsStringSync
+    - writeAsStringSync
+    - existsSync
+    - listSync
+  embed_chunks:
+    - Synchronous I/O (readAsStringSync etc.) blocking the UI thread. Use async I/O or Isolate.run() for file operations.
+sources:
+  - https://api.dart.dev/stable/dart-io/File-class.html
+  - https://docs.flutter.dev/perf/best-practices#avoid-expensive-synchronous-work-in-build
+fix_guidance: Replace *Sync I/O methods with async equivalents; use Isolate.run() for unavoidably synchronous operations.
+expected_improvement:
+  min_reduction_percent: 50.0
+  max_reduction_percent: 100.0
+  description: Eliminates the UI thread block entirely; UI stays responsive during I/O.
+deprecated: false
